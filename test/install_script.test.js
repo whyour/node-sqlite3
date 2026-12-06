@@ -2,16 +2,36 @@
 
 var assert = require('assert');
 var path = require('path');
+var fs = require('fs');
+var os = require('os');
 
 var packageJson = require('../package.json');
 var installer = require('../tools/install-prebuild');
 var installArgs = installer.installArgs;
-var versioning = require('@mapbox/node-pre-gyp/lib/util/versioning');
+var versioning = require('../vendor/node-pre-gyp/lib/util/versioning');
 
 describe('package lifecycle scripts', function() {
-    it('resolves node-pre-gyp through the package manager PATH', function() {
+    it('does not dispatch to an injected external node-gyp', async function() {
+        var directory = fs.mkdtempSync(path.join(os.tmpdir(), 'sqlite3-compiler-test-'));
+        var injected = path.join(directory, 'node-gyp.js');
+        fs.writeFileSync(injected, 'throw new Error("external compiler invoked");\n');
+        var previous = process.env.npm_config_node_gyp;
+        process.env.npm_config_node_gyp = injected;
+        try {
+            var compile = require('../vendor/node-pre-gyp/lib/util/compile');
+            await new Promise(function(resolve, reject) {
+                compile.run_gyp(['--version'], {}, error => error ? reject(error) : resolve());
+            });
+        } finally {
+            if (previous === undefined) delete process.env.npm_config_node_gyp;
+            else process.env.npm_config_node_gyp = previous;
+            fs.rmSync(directory, { recursive: true, force: true });
+        }
+    });
+
+    it('uses the bundled patched installer and compiler', function() {
         ['build', 'build:debug', 'pack'].forEach(function(script) {
-            assert.match(packageJson.scripts[script], /^node-pre-gyp(?:\s|$)/);
+            assert.match(packageJson.scripts[script], /^node vendor\/node-pre-gyp\/bin\/node-pre-gyp(?:\s|$)/);
             assert.equal(
                 packageJson.scripts[script].includes('node_modules/'),
                 false,
@@ -19,9 +39,13 @@ describe('package lifecycle scripts', function() {
             );
         });
 
-        assert.ok(packageJson.dependencies['@mapbox/node-pre-gyp']);
+        assert.equal(packageJson.dependencies['@mapbox/node-pre-gyp'], undefined);
+        assert.equal(packageJson.dependencies.tar, undefined);
+        assert.equal(packageJson.optionalDependencies, undefined);
+        assert.ok(packageJson.files.includes('vendor/'));
+        assert.ok(packageJson.files.includes('tools/archive.js'));
 
-        var nodePreGypPackage = require.resolve('@mapbox/node-pre-gyp/package.json');
+        var nodePreGypPackage = require.resolve('../vendor/node-pre-gyp/package.json');
         var nodePreGyp = require(nodePreGypPackage);
         assert.equal(nodePreGyp.bin, './bin/node-pre-gyp');
         assert.ok(path.isAbsolute(nodePreGypPackage));

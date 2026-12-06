@@ -6,13 +6,13 @@ on:
       version:
         description: Published npm and GitHub release version
         required: true
-        default: '1.1.5'
+        default: '2.0.0'
       asset:
         description: Optional single asset to verify
         required: false
         default: ''
       installer_from_checkout:
-        description: Test the checkout installer against the published package
+        description: Test the checkout package against published prebuilds
         type: boolean
         default: false
 
@@ -85,9 +85,14 @@ jobs:
               mkdir -p /tmp/release-check
               cd /tmp/release-check
               if [ "$INSTALLER_FROM_CHECKOUT" = true ]; then
-                npm install --ignore-scripts --no-audit --no-fund "@whyour/sqlite3@${VERSION}"
-                cp /work/tools/install-prebuild.js node_modules/@whyour/sqlite3/tools/install-prebuild.js
-                (cd node_modules/@whyour/sqlite3 && node tools/install-prebuild.js)
+                mkdir /tmp/checkout-package
+                cp -R /work/. /tmp/checkout-package/
+                (
+                  cd /tmp/checkout-package
+                  node -e "const fs = require(\"fs\"); const p = require(\"./package.json\"); p.version = process.env.VERSION; fs.writeFileSync(\"package.json\", JSON.stringify(p));"
+                  npm pack --ignore-scripts --pack-destination /tmp/release-check
+                )
+                npm install --no-audit --no-fund --foreground-scripts /tmp/release-check/*.tgz
               else
                 npm install --no-audit --no-fund --foreground-scripts "@whyour/sqlite3@${VERSION}"
               fi
@@ -120,9 +125,21 @@ jobs:
       - name: Install published package and test release binary
         if: inputs.asset == '' || inputs.asset == matrix.asset
         shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          INSTALLER_FROM_CHECKOUT: ${{ inputs.installer_from_checkout }}
         run: |
           mkdir release-check
           cd release-check
           printf '{"private":true}\n' > package.json
-          npm install --no-audit --no-fund --foreground-scripts '@whyour/sqlite3@${{ inputs.version }}'
+          if [ "$INSTALLER_FROM_CHECKOUT" = true ]; then
+            (
+              cd "$GITHUB_WORKSPACE"
+              node -e 'const fs = require("fs"); const p = require("./package.json"); p.version = process.env.VERSION; fs.writeFileSync("package.json", JSON.stringify(p));'
+              npm pack --ignore-scripts --pack-destination "$GITHUB_WORKSPACE/release-check"
+            )
+            npm install --no-audit --no-fund --foreground-scripts ./*.tgz
+          else
+            npm install --no-audit --no-fund --foreground-scripts "@whyour/sqlite3@${VERSION}"
+          fi
           node "$GITHUB_WORKSPACE/tools/verify-release-package.js" '${{ matrix.asset }}' '${{ inputs.version }}'

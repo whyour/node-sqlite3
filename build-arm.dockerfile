@@ -11,9 +11,9 @@ ENV CFLAGS="-include ../src/gcc-preinclude.h"
 ENV CXXFLAGS="-include ../src/gcc-preinclude.h"
 
 RUN npm ci --ignore-scripts
-RUN node node_modules/@mapbox/node-pre-gyp/bin/node-pre-gyp install --build-from-source
+RUN node vendor/node-pre-gyp/bin/node-pre-gyp install --build-from-source
 RUN npm run test
-RUN node node_modules/@mapbox/node-pre-gyp/bin/node-pre-gyp package
+RUN node vendor/node-pre-gyp/bin/node-pre-gyp package
 
 FROM scratch AS release
 WORKDIR /app/build

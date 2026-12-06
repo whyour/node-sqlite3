@@ -3,7 +3,7 @@
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { family } = require('detect-libc');
+const { familySync } = require('detect-libc');
 
 function installArgs(platform, arch, libc, armVersion) {
     const args = ['install', '--fallback-to-build'];
@@ -37,9 +37,9 @@ function muslArmVersion(nodeArmVersion = process.config.variables.arm_version,
 
 function install() {
     const armVersion = muslArmVersion();
-    const cli = require.resolve('@mapbox/node-pre-gyp/bin/node-pre-gyp');
+    const cli = require.resolve('../vendor/node-pre-gyp/bin/node-pre-gyp');
     const result = spawnSync(process.execPath,
-        [cli].concat(installArgs(process.platform, process.arch, family, armVersion)),
+        [cli].concat(installArgs(process.platform, process.arch, familySync(), armVersion)),
         { cwd: path.resolve(__dirname, '..'), stdio: 'inherit' });
     if (result.error) throw result.error;
     process.exitCode = result.status === null ? 1 : result.status;

@@ -1,4 +1,4 @@
-const tar = require("tar");
+const tar = require("./archive");
 const fs = require("fs");
 
 async function main() {
@@ -6,13 +6,17 @@ async function main() {
     await extractAndDelete("build/out-armv7.tar", 4);
     await extractAndDelete("build/out-alpine.tar");
 }
-main();
+main().catch(error => { console.error(error); process.exitCode = 1; });
 
 async function extractAndDelete(filename, stripCount = 5) {
     await tar.extract({
         file: filename,
         cwd: "./build",
         strip: stripCount,           //    linux_arm64\app\build\stage\v15.0.6\         Stripe 5 folders!!
+        maxArchiveBytes: 8 * 1024 * 1024 * 1024,
+        maxExpandedBytes: 8 * 1024 * 1024 * 1024,
+        maxEntryBytes: 2 * 1024 * 1024 * 1024,
+        maxEntries: 250000,
         filter: (path) => {
             if (path.includes("app/build/stage/") && path.endsWith(".tar.gz")) {
                 console.log(path);

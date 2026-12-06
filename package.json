@@ -1,7 +1,7 @@
 {
   "name": "@whyour/sqlite3",
   "description": "Asynchronous, non-blocking SQLite3 bindings",
-  "version": "1.1.5",
+  "version": "2.0.0",
   "homepage": "https://github.com/whyour/node-sqlite3",
   "author": {
     "name": "Mapbox",
@@ -41,44 +41,47 @@
     "lib/*.js",
     "lib/*.d.ts",
     "src/",
-    "tools/install-prebuild.js"
+    "tools/install-prebuild.js",
+    "tools/archive.js",
+    "vendor/"
   ],
   "repository": {
     "type": "git",
     "url": "https://github.com/whyour/node-sqlite3.git"
   },
   "dependencies": {
-    "@mapbox/node-pre-gyp": "^2.0.3",
-    "detect-libc": "^1.0.3",
+    "consola": "^3.2.3",
+    "detect-libc": "^2.0.0",
+    "env-paths": "^2.2.0",
+    "exponential-backoff": "^3.1.1",
+    "graceful-fs": "^4.2.6",
+    "https-proxy-agent": "^7.0.5",
     "node-addon-api": "^4.2.0",
-    "tar": "^7.5.23"
+    "node-fetch": "^2.6.7",
+    "node-gyp-nopt": "npm:nopt@9.0.0",
+    "nopt": "^8.0.0",
+    "proc-log": "^6.0.0",
+    "semver": "^7.5.3",
+    "tar-stream": "^3.3.0",
+    "tinyglobby": "^0.2.12",
+    "undici": "^6.29.1",
+    "which": "^6.0.0"
   },
   "engines": {
-    "node": ">=18"
+    "node": "^20.18.1 || >=22.9.0"
   },
   "devDependencies": {
     "eslint": "6.8.0",
     "mocha": "7.2.0",
     "node-pre-gyp-github": "1.4.4"
   },
-  "peerDependencies": {
-    "node-gyp": "12.x"
-  },
-  "peerDependenciesMeta": {
-    "node-gyp": {
-      "optional": true
-    }
-  },
-  "optionalDependencies": {
-    "node-gyp": "12.x"
-  },
   "scripts": {
-    "build": "node-pre-gyp build",
-    "build:debug": "node-pre-gyp build --debug",
+    "build": "node vendor/node-pre-gyp/bin/node-pre-gyp build",
+    "build:debug": "node vendor/node-pre-gyp/bin/node-pre-gyp build --debug",
     "install": "node tools/install-prebuild.js",
     "pretest": "node test/support/createdb.js",
     "test": "mocha -R spec --timeout 480000",
-    "pack": "node-pre-gyp package",
+    "pack": "node vendor/node-pre-gyp/bin/node-pre-gyp package",
     "build-binaries": "npm run build-linux && npm run build-linux-arm && npm run build-linux-alpine && npm run extract-tar",
     "build-linux": "docker buildx build -f build.dockerfile --platform linux/amd64,linux/arm64 --output type=tar,dest=build/out.tar . --progress plain",
     "build-linux-arm": "docker buildx build -f build-arm.dockerfile --platform linux/arm/v7 --output type=tar,dest=build/out-armv7.tar . --progress plain",

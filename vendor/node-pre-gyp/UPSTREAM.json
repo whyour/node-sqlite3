@@ -1,0 +1,6 @@
+{
+  "name": "@mapbox/node-pre-gyp",
+  "version": "2.0.3",
+  "shasum": "236aa1f62c101ce4c9db15697cb652ec69dca379",
+  "integrity": "sha512-uwPAhccfFJlsfCxMYTwOdVfOz3xqyj8xYL3zJj8f0pb30tLohnnFPhLuqp4/qoEz8sNxe4SESZedcBojRefIzg=="
+}

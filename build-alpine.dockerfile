@@ -13,12 +13,12 @@ RUN apk add --no-cache make g++ nodejs npm && \
     ln -s /usr/bin/python3 /usr/bin/python
 
 RUN npm ci --ignore-scripts
-RUN node node_modules/@mapbox/node-pre-gyp/bin/node-pre-gyp install --build-from-source
+RUN node vendor/node-pre-gyp/bin/node-pre-gyp install --build-from-source
 RUN npm run test
 RUN case "$(apk --print-arch)" in \
-      armhf) node node_modules/@mapbox/node-pre-gyp/bin/node-pre-gyp package --target_libc=musl-armv6 ;; \
-      armv7) node node_modules/@mapbox/node-pre-gyp/bin/node-pre-gyp package --target_libc=musl-armv7 ;; \
-      *) node node_modules/@mapbox/node-pre-gyp/bin/node-pre-gyp package ;; \
+      armhf) node vendor/node-pre-gyp/bin/node-pre-gyp package --target_libc=musl-armv6 ;; \
+      armv7) node vendor/node-pre-gyp/bin/node-pre-gyp package --target_libc=musl-armv7 ;; \
+      *) node vendor/node-pre-gyp/bin/node-pre-gyp package ;; \
     esac
 
 CMD ["sh"]

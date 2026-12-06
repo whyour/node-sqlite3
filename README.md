@@ -68,8 +68,12 @@ system library. External SQLite builds are unchanged.
 
 ## Prebuild toolchains
 
-Node.js 18 or newer is required by the package's installation and loading
-dependencies (`tar` 7 and `@mapbox/node-pre-gyp` 2).
+Supported runtimes are Node.js 20.18.1+ in the 20.x line and Node.js 22.9.0+.
+The installer and source-build fallback use the patched tools in `vendor/`;
+they do not load a registry or npm-bundled copy of node-pre-gyp/node-gyp.
+Archive handling uses `tar-stream` through `tools/archive.js`, with no `tar`
+dependency. See [vendored tool maintenance](vendor/README.md) for provenance,
+patches, archive limits, and updating the toolchain.
 
 Published binaries keep the `napi-v6` ABI; the Node.js version used to compile
 them does not become a runtime requirement. Release CI uses Node.js 24 where an

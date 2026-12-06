@@ -15,19 +15,14 @@ jobs:
         include:
           - target: linux/amd64
             node: 24
-            node_gyp: 12
           - target: linux/arm64
             node: 24
-            node_gyp: 12
           - target: linux/ppc64le
             node: 24
-            node_gyp: 12
           - target: linux/arm/v7
             node: 22
-            node_gyp: 12
           - target: linux/s390x
             node: 20
-            node_gyp: 12
     name: slim (node=${{ matrix.node }}, target=${{ matrix.target }})
     steps:
       - uses: actions/checkout@v7
@@ -71,7 +66,6 @@ jobs:
             --build-arg VARIANT=slim \
             --build-arg TARGET=${{ env.TARGET }} \
             --build-arg NODE_VERSION=${{ matrix.node }} \
-            --build-arg NODE_GYP_VERSION=${{ matrix.node_gyp }} \
             .
           CONTAINER_ID=$(docker create -it sqlite-builder)
           docker cp $CONTAINER_ID:/usr/src/build/build/ ./build

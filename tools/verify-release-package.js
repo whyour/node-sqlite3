@@ -5,7 +5,6 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const zlib = require('zlib');
 
 const [asset, version] = process.argv.slice(2);
 if (!asset || !version) {
@@ -39,31 +38,18 @@ async function releaseBinary() {
         version + '/' + asset;
     const response = await fetch(url, { signal: AbortSignal.timeout(120000) });
     assert.ok(response.ok, 'release download failed: HTTP ' + response.status);
-    const archive = zlib.gunzipSync(Buffer.from(await response.arrayBuffer()));
-    const tar = require(require.resolve('tar', { paths: [packageRoot] }));
-    return new Promise(function(resolve, reject) {
-        const binaries = [];
-        const parser = new tar.Parser();
-        parser.on('entry', function(entry) {
-            if (!entry.path.endsWith('/node_sqlite3.node')) {
-                entry.resume();
-                return;
-            }
-            const chunks = [];
-            entry.on('data', chunk => chunks.push(chunk));
-            entry.on('end', () => binaries.push(Buffer.concat(chunks)));
-        });
-        parser.on('error', reject);
-        parser.on('end', function() {
-            if (binaries.length !== 1) {
-                reject(new Error('expected one binary in ' + asset +
-                    ', found ' + binaries.length));
-            } else {
-                resolve(binaries[0]);
-            }
-        });
-        parser.end(archive);
+    const archive = Buffer.from(await response.arrayBuffer());
+    const { readEntries } = require(path.join(packageRoot, 'tools/archive'));
+    const binaries = [];
+    await readEntries(archive, async (header, stream) => {
+        if (header.type !== 'file' || header.linkname ||
+            !header.name.endsWith('/node_sqlite3.node')) return;
+        const chunks = [];
+        for await (const chunk of stream) chunks.push(chunk);
+        binaries.push(Buffer.concat(chunks));
     });
+    assert.strictEqual(binaries.length, 1, 'expected one binary in ' + asset);
+    return binaries[0];
 }
 
 async function smokeTest() {

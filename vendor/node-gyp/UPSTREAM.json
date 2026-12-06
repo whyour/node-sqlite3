@@ -1,0 +1,6 @@
+{
+  "name": "node-gyp",
+  "version": "12.4.0",
+  "shasum": "2d017b6ea1ca9294dbbee75be533728f49257024",
+  "integrity": "sha512-OMcPNvqTCFUnNaBlmdgq+lfNqY7gTiSmNRDjY3uAXRyudeKZEZxu3CLtjMQrx4zZxCX2b/mpNqTtwuCJgXhHkw=="
+}
